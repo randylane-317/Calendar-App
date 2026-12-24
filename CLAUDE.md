@@ -64,7 +64,7 @@ Uses `node:sqlite` (`DatabaseSync`) — Node.js v22.5+ built-in, no native compi
 
 - `users` — id, name, username, password_hash, email, color
 - `events` — id, title, date (TEXT `YYYY-MM-DD`), start_time / end_time (TEXT `HH:MM`), notes, owner_id (NULL = shared event), created_by
-- `reminders` — one row per (event, user, reminder config). When an event is saved with reminders, `insertRemindersForAllUsers` fans out one row per user per reminder setting so both users always get notified.
+- `reminders` — one row per (event, user, reminder config). When an event is saved with reminders, `syncRemindersForAllUsers` fans out one row per user per reminder setting so both users always get notified. Rows that still apply are kept on edit, so sent reminders stay sent unless the event's date or start time changes. `EventModal` collapses the per-user rows back to one entry per setting.
 - `push_subscriptions` — endpoint, p256dh, auth per user device
 - `grocery_items` — id, name, quantity (free text), completed (0/1), created_by. One list shared by both users.
 
