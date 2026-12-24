@@ -30,6 +30,14 @@ function findConflicts(form, events, currentEventId) {
   });
 }
 
+// The API returns one row per user for each reminder; the form shows each setting once.
+function uniqueReminders(rows = []) {
+  const settings = rows.map(({ minutes_before, method }) => ({ minutes_before, method }));
+  return settings.filter((r, i) =>
+    settings.findIndex(o => o.minutes_before === r.minutes_before && o.method === r.method) === i
+  );
+}
+
 export default function EventModal({ event, defaultDate, users, currentUser, events = [], onSave, onDelete, onClose }) {
   const [form, setForm] = useState({
     title:      '',
@@ -54,10 +62,7 @@ export default function EventModal({ event, defaultDate, users, currentUser, eve
         end_time:   event.end_time   || '',
         notes:      event.notes      || '',
         owner_id:   event.owner_id   ?? null,
-        reminders:  (event.reminders || []).map(r => ({
-          minutes_before: r.minutes_before,
-          method: r.method,
-        })),
+        reminders:  uniqueReminders(event.reminders),
       });
     }
     setTimeout(() => titleRef.current?.focus(), 50);
