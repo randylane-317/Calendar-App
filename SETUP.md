@@ -38,15 +38,29 @@ Paste both keys into your `.env`.
 
 ---
 
-## Deploy to Render (free)
+## Deploy to Render (paid, about $7.25/month)
+
+`render.yaml` sets up a web service on Render's smallest paid plan (`0.5c-512mb`, $7/month) with a 1 GB persistent disk ($0.25/month). Prices are from December 2026; check [render.com/pricing](https://render.com/pricing).
+
+**Don't switch it to the free plan.** Free services can't have a disk, so [Render erases the SQLite file](https://render.com/docs/free) on every restart, redeploy, or idle spin-down. That deletes both accounts and all events, and reopens registration to anyone with the URL. Free services also sleep after 15 minutes without traffic, which stops reminders, and block the ports used to send email.
+
+### New deployment
 
 1. Push this repo to GitHub
-2. Go to [render.com](https://render.com) → New → Web Service → connect your repo
-3. Render will detect `render.yaml` and auto-configure everything
-4. Add your env vars (Gmail credentials, VAPID keys) in the Render dashboard under **Environment**
-5. Deploy — your app will be live at `https://your-app.onrender.com`
+2. In the [Render dashboard](https://dashboard.render.com), choose **New > Blueprint** and connect your repo. **New > Web Service** does not apply `render.yaml`.
+3. Enter the Gmail and VAPID values when prompted (all optional)
+4. Review the plan and disk, then click **Deploy Blueprint**
 
-The SQLite database is stored on a 1 GB persistent disk at `/var/data/calendar.db`.
+### Moving an existing free service
+
+**Save your data first.** The deploy that attaches the disk replaces the old files, and the disk starts empty. Copy out any events and groceries you want to keep before you merge or sync this config, then register both accounts again afterwards.
+
+- **Created from a Blueprint:** with Auto Sync on, pushing a changed `render.yaml` to the linked branch applies the paid plan and disk, and starts billing.
+- **Created as a Web Service:** `render.yaml` is ignored. In the dashboard, change the plan, set `DB_PATH` to `/var/data/calendar.db`, and add a 1 GB disk mounted at `/var/data`.
+
+### Data and backups
+
+The database is stored at `/var/data/calendar.db`. Only files under `/var/data` survive a deploy, so `DB_PATH` must stay inside it. Render snapshots the disk daily and keeps snapshots for 7 days. Each deploy causes a few seconds of downtime, because a service with a disk can't run two copies at once.
 
 ---
 
