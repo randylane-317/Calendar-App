@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "concurrently \"nodemon --exec 'node --disable-warning=ExperimentalWarning' server/index.js\" \"cd client && npm run dev\"",
-    "build": "cd client && npm install && npm run build",
+    "build": "cd client && npm install --include=dev && npm run build",
     "start": "node --disable-warning=ExperimentalWarning server/index.js",
     "install:all": "npm install && cd client && npm install"
   },

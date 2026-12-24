@@ -1,8 +1,10 @@
 services:
   - type: web
     name: couples-calendar
-    env: node
-    plan: free
+    runtime: node
+    # A persistent disk needs a paid plan. On the free plan the SQLite file is wiped
+    # on every restart, redeploy, or idle spin-down.
+    plan: 0.5c-512mb
     buildCommand: npm install && npm run build
     startCommand: npm start
     envVars:
@@ -11,7 +13,7 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: DB_PATH
-        value: ./data/calendar.db
+        value: /var/data/calendar.db # must stay under disk.mountPath
       - key: GMAIL_USER
         sync: false
       - key: GMAIL_APP_PASSWORD
@@ -20,3 +22,7 @@ services:
         sync: false
       - key: VAPID_PRIVATE_KEY
         sync: false
+    disk:
+      name: calendar-data
+      mountPath: /var/data
+      sizeGB: 1

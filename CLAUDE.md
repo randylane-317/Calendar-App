@@ -102,7 +102,7 @@ Email reminders require `GMAIL_USER` + `GMAIL_APP_PASSWORD` in `.env`. Push noti
 |---|---|---|
 | `JWT_SECRET` | Yes | Any long random string |
 | `PORT` | No | Default 3001 |
-| `DB_PATH` | No | Default `./data/calendar.db` |
+| `DB_PATH` | No | Default `./data/calendar.db`. `render.yaml` sets `/var/data/calendar.db` (persistent disk) |
 | `GMAIL_USER` | No | Gmail address for email reminders |
 | `GMAIL_APP_PASSWORD` | No | Gmail App Password (not your login password) |
 | `VAPID_PUBLIC_KEY` | No | Generate with `npx web-push generate-vapid-keys` |
@@ -110,7 +110,9 @@ Email reminders require `GMAIL_USER` + `GMAIL_APP_PASSWORD` in `.env`. Push noti
 
 ## Deployment (Render)
 
-`render.yaml` is included. Connect the GitHub repo on render.com and it auto-configures a web service with a 1 GB persistent disk mounted at `/var/data/` for the SQLite file. Add the env vars in the Render dashboard.
+`render.yaml` is included. Deploy it with **New > Blueprint** on render.com (**New > Web Service** does not apply it). It configures a paid web service (`0.5c-512mb`) with a 1 GB persistent disk mounted at `/var/data`, and sets `DB_PATH` to `/var/data/calendar.db`.
+
+Keep `DB_PATH` under the disk's mount path, and don't set `plan: free`: free services can't have a disk, so the SQLite file would be wiped on every restart, which also reopens registration. See [SETUP.md](SETUP.md) for costs and for moving an existing free service.
 
 ## Conventions
 
