@@ -9,16 +9,36 @@ function attachReminders(events) {
   }));
 }
 
-function insertRemindersForAllUsers(eventId, reminders) {
-  if (!reminders || reminders.length === 0) return;
+const reminderKey = r => `${r.minutes_before}|${r.method || 'email'}`;
+
+// The API returns one reminder row per user, so a client may echo the same setting back twice.
+function uniqueReminders(reminders) {
+  return [...new Map((reminders || []).map(r => [reminderKey(r), r])).values()];
+}
+
+// Make an event's reminders match the given settings, one row per user per setting.
+// Rows that still apply are kept, so a reminder already sent is not sent again.
+function syncRemindersForAllUsers(eventId, reminders) {
   const users = db.prepare('SELECT id FROM users').all();
+  const missing = new Map();
+  for (const r of uniqueReminders(reminders)) {
+    for (const u of users) missing.set(`${u.id}|${reminderKey(r)}`, { user: u, reminder: r });
+  }
+
+  // Sent rows first: if duplicates exist, the sent one is the one to keep.
+  const existing = db
+    .prepare('SELECT * FROM reminders WHERE event_id = ? ORDER BY sent_at IS NULL, id')
+    .all(eventId);
+  const remove = db.prepare('DELETE FROM reminders WHERE id = ?');
+  for (const row of existing) {
+    if (!missing.delete(`${row.user_id}|${reminderKey(row)}`)) remove.run(row.id);
+  }
+
   const insert = db.prepare(
     'INSERT INTO reminders (event_id, user_id, minutes_before, method) VALUES (?, ?, ?, ?)'
   );
-  for (const r of reminders) {
-    for (const u of users) {
-      insert.run(eventId, u.id, r.minutes_before, r.method || 'email');
-    }
+  for (const { user, reminder } of missing.values()) {
+    insert.run(eventId, user.id, reminder.minutes_before, reminder.method || 'email');
   }
 }
 
@@ -51,7 +71,7 @@ router.post('/', authenticate, (req, res) => {
     .run(title, date, start_time || null, end_time || null, notes || null, owner_id ?? null, req.user.id);
 
   const newId = Number(result.lastInsertRowid);
-  insertRemindersForAllUsers(newId, reminders);
+  syncRemindersForAllUsers(newId, reminders);
 
   const event = db.prepare('SELECT * FROM events WHERE id = ?').get(newId);
   res.status(201).json({
@@ -82,11 +102,16 @@ router.put('/:id', authenticate, (req, res) => {
     );
 
   if (reminders !== undefined) {
-    db.prepare('DELETE FROM reminders WHERE event_id = ?').run(eventId);
-    insertRemindersForAllUsers(eventId, reminders);
+    syncRemindersForAllUsers(eventId, reminders);
   }
 
   const updated = db.prepare('SELECT * FROM events WHERE id = ?').get(eventId);
+
+  // A rescheduled event needs its reminders to fire again at the new time.
+  if (updated.date !== existing.date || (updated.start_time || null) !== (existing.start_time || null)) {
+    db.prepare('UPDATE reminders SET sent_at = NULL WHERE event_id = ?').run(eventId);
+  }
+
   res.json({
     event: { ...updated, reminders: db.prepare('SELECT * FROM reminders WHERE event_id = ?').all(eventId) },
   });
