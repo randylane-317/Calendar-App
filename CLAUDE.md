@@ -41,6 +41,7 @@ The frontend dev server proxies `/api/*` to `localhost:3001`, so no CORS config 
     └── src/
         ├── App.jsx        # BrowserRouter + AuthProvider + route guards
         ├── api.js         # Thin fetch wrapper — all API calls go through here
+        ├── holidays.js    # US holidays, computed per year (read-only, never in the DB)
         ├── context/
         │   └── AuthContext.jsx   # user, users[], login, register, logout
         ├── hooks/
