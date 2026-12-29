@@ -231,6 +231,13 @@
   outline-offset: 2px;
 }
 
+.rbc-event.holiday-event,
+.rbc-event.holiday-event.rbc-selected {
+  background: transparent;
+  color: #96592E !important;
+  cursor: default;
+}
+
 .rbc-event-label {
   font-size: 10px;
   opacity: 0.7;

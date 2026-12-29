@@ -1,5 +1,6 @@
 import React from 'react';
 import { format, parseISO, startOfDay, addDays, isBefore, isToday, isTomorrow } from 'date-fns';
+import { getHolidaysAround } from '../holidays';
 
 function dayLabel(dateStr) {
   const d = parseISO(dateStr);
@@ -18,7 +19,7 @@ export default function UpcomingEvents({ events, users, onEventClick, onAddEvent
     return users.find(u => u.id === ownerId)?.color || '#B87042';
   };
 
-  const upcoming = [...events]
+  const upcoming = [...getHolidaysAround(now.getFullYear()), ...events]
     .filter(e => {
       const d = parseISO(e.date);
       return !isBefore(d, start) && isBefore(d, end);
@@ -70,6 +71,18 @@ export default function UpcomingEvents({ events, users, onEventClick, onAddEvent
 
               <div className="space-y-px">
                 {evts.map(event => {
+                  if (event.isHoliday) {
+                    return (
+                      <div key={event.id} className="flex items-stretch gap-3 py-2.5 px-2">
+                        <div className="w-0.5 flex-shrink-0 self-stretch rounded-full bg-copper-200" />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm text-copper-600 truncate">{event.title}</p>
+                          <p className="text-xs text-warm-400 mt-0.5">Holiday</p>
+                        </div>
+                      </div>
+                    );
+                  }
+
                   const color = getUserColor(event.owner_id);
                   const ownerLabel = event.owner_id
                     ? (users.find(u => u.id === event.owner_id)?.name || '')

@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Calendar, dateFnsLocalizer } from 'react-big-calendar';
 import { format, parse, startOfWeek, getDay, set, parseISO } from 'date-fns';
 import enUS from 'date-fns/locale/en-US';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../api';
+import { getHolidaysAround } from '../holidays';
 import { usePushNotifications } from '../hooks/usePushNotifications';
 import Header from '../components/Header';
 import EventModal from '../components/EventModal';
@@ -50,7 +51,10 @@ export default function CalendarPage() {
     return users.find(u => u.id === ownerId)?.color || '#6366F1';
   };
 
-  const calendarEvents = events.map(e => ({
+  const viewYear = date.getFullYear();
+  const holidays = useMemo(() => getHolidaysAround(viewYear), [viewYear]);
+
+  const calendarEvents = [...holidays, ...events].map(e => ({
     id:    e.id,
     title: e.title,
     start: toCalendarDate(e.date, e.start_time),
@@ -60,6 +64,7 @@ export default function CalendarPage() {
   }));
 
   const eventStyleGetter = (calEvent) => {
+    if (calEvent.resource.isHoliday) return { className: 'holiday-event' };
     const color = getUserColor(calEvent.resource.owner_id);
     return {
       style: {
@@ -76,8 +81,10 @@ export default function CalendarPage() {
   const openNew = (defaultDate) =>
     setModal({ open: true, event: null, defaultDate });
 
-  const openEdit = (calEvent) =>
+  const openEdit = (calEvent) => {
+    if (calEvent.resource.isHoliday) return; // read-only
     setModal({ open: true, event: calEvent.resource, defaultDate: null });
+  };
 
   const closeModal = () =>
     setModal({ open: false, event: null, defaultDate: null });
